@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopee Affiliate — Trung tâm báo cáo</title>
+<style>
+  :root{
+    --accent:#ee4d2d; --accent-ink:#fff; --accent-soft:#fff1ed;
+    --bg:#f4f5f7; --surface:#fff; --surface-2:#f8f9fb; --line:#e6e8ec;
+    --text:#1a1d21; --muted:#697386; --faint:#9aa1ac;
+    --ok:#12855a; --ok-soft:#e5f5ee; --warn:#b5540a; --warn-soft:#fdf0e3;
+    --bad:#d23b2f; --bad-soft:#fdecea; --radius:12px; --sidebar:248px;
+    --shadow:0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --accent:#ff6740; --accent-soft:#3a201a;
+      --bg:#0f1114; --surface:#181b1f; --surface-2:#1f2329; --line:#2a2f36;
+      --text:#e9ebee; --muted:#9aa2ad; --faint:#6b7480;
+      --ok:#3ecf8e; --ok-soft:#16281f; --warn:#f5a623; --warn-soft:#2a2113;
+      --bad:#ff6b5e; --bad-soft:#2c1917;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  code{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12px}
+
+  /* layout */
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:var(--sidebar);flex-shrink:0;background:var(--surface);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:10px;padding:20px 18px 16px;font-weight:700;font-size:15px}
+  .brand .logo{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;
+    display:grid;place-items:center;font-size:16px;flex-shrink:0}
+  .brand small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+  nav{padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+  .nav-item{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;color:var(--muted);
+    font-weight:550;cursor:pointer;transition:.12s}
+  .nav-item .ico{font-size:16px;width:20px;text-align:center}
+  .nav-item:hover{background:var(--surface-2);color:var(--text)}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent)}
+  .nav-item .count{margin-left:auto;background:var(--surface-2);color:var(--muted);border-radius:99px;
+    padding:1px 8px;font-size:11px;font-weight:600}
+  .nav-item.active .count{background:var(--accent);color:#fff}
+  .sidebar-foot{margin-top:auto;padding:14px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .sidebar-foot b{color:var(--text)}
+
+  .content{flex:1;min-width:0;padding:26px 32px 60px;max-width:1080px}
+  .view{display:none;animation:fade .2s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+  .page-head h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+  .page-head p{margin:3px 0 0;color:var(--muted)}
+
+  /* cards */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+  .card h2{margin:0 0 3px;font-size:15.5px;font-weight:650}
+  .card .sub{margin:0 0 16px;color:var(--muted);font-size:13px}
+  .card-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .card-hd h2{margin:0}
+
+  /* stat tiles */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .tile .k{color:var(--muted);font-size:12.5px;font-weight:550;display:flex;align-items:center;gap:6px}
+  .tile .v{font-size:26px;font-weight:720;letter-spacing:-.02em;margin-top:6px}
+  .tile .v.small{font-size:16px;font-weight:650;margin-top:9px}
+  .tile.accent{background:linear-gradient(135deg,var(--accent),#ff7a54);border:0;color:#fff}
+  .tile.accent .k{color:rgba(255,255,255,.85)}
+
+  /* buttons */
+  button,.btn{font:inherit;font-weight:600;border-radius:9px;border:1px solid var(--line);background:var(--surface);
+    color:var(--text);padding:8px 14px;cursor:pointer;transition:.12s;display:inline-flex;align-items:center;gap:7px}
+  button:hover{border-color:var(--faint)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn-primary:hover{filter:brightness(1.05);border-color:var(--accent)}
+  .btn-danger{color:var(--bad);border-color:transparent;background:transparent}
+  .btn-danger:hover{background:var(--bad-soft);border-color:transparent}
+  .btn-ghost{background:transparent;border-color:transparent;color:var(--muted);padding:6px 10px}
+  .btn-ghost:hover{background:var(--surface-2);color:var(--text)}
+  .btn-lg{padding:11px 20px;font-size:15px}
+  .btn-sm{padding:5px 10px;font-size:12.5px}
+
+  /* forms */
+  label.fl{display:block;font-size:12.5px;font-weight:600;margin:0 0 6px;color:var(--text)}
+  input,select,textarea{font:inherit;width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);
+    background:var(--surface-2);color:var(--text);transition:.12s}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);background:var(--surface);
+    box-shadow:0 0 0 3px var(--accent-soft)}
+  textarea{min-height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;resize:vertical}
+  .field{margin-bottom:14px}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:170px}
+  .check{display:flex;align-items:center;gap:9px;font-weight:550;cursor:pointer;user-select:none}
+  .check input{width:auto}
+
+  /* switch */
+  .switch{position:relative;display:inline-block;width:40px;height:23px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .switch .sl{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.18s}
+  .switch .sl:before{content:"";position:absolute;height:17px;width:17px;left:3px;top:3px;background:#fff;
+    border-radius:50%;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .switch input:checked+.sl{background:var(--accent)}
+  .switch input:checked+.sl:before{transform:translateX(17px)}
+  .switch-row{display:flex;align-items:center;gap:11px;justify-content:space-between;padding:2px 0}
+
+  /* table */
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);
+    font-weight:600;padding:0 12px 10px}
+  td{padding:13px 12px;border-top:1px solid var(--line);vertical-align:middle}
+  tr:hover td{background:var(--surface-2)}
+  .acc-name{font-weight:600}
+  .acc-meta{color:var(--muted);font-size:12px;margin-top:2px}
+  .actions{display:flex;gap:2px;justify-content:flex-end;flex-wrap:nowrap;white-space:nowrap}
+  .actions .btn-sm{padding:5px 8px}
+
+  /* badges */
+  .badge{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+  .badge .dot{width:7px;height:7px;border-radius:50%}
+  .badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.ok .dot{background:var(--ok)}
+  .badge.bad{background:var(--bad-soft);color:var(--bad)} .badge.bad .dot{background:var(--bad)}
+  .badge.neutral{background:var(--surface-2);color:var(--muted)}
+  .chip{display:inline-block;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;
+    padding:2px 9px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+  /* tabs */
+  .tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:10px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:600;color:var(--muted);font-size:13px}
+  .tab.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+  .pane{display:none} .pane.on{display:block}
+  .seg{display:inline-flex;background:var(--surface-2);border-radius:9px;padding:3px}
+  .seg .tab{font-size:12.5px}
+
+  .picker{border:1px solid var(--line);border-radius:9px;max-height:210px;overflow:auto;background:var(--surface-2)}
+  .prow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);cursor:pointer}
+  .prow:first-child{border-top:0}
+  .prow:hover{background:var(--surface)}
+  .prow input{width:auto;flex-shrink:0}
+  .prow .pname{font-weight:550;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .picker .empty2{padding:16px;color:var(--muted);text-align:center}
+  .empty{text-align:center;color:var(--muted);padding:34px 16px}
+  .empty .big{font-size:30px;margin-bottom:8px}
+  .hide{display:none!important}
+  .muted{color:var(--muted)}
+  .hint{color:var(--muted);font-size:12.5px;margin:9px 0 0}
+  .hr{height:1px;background:var(--line);margin:18px 0;border:0}
+
+  /* log */
+  .log{background:#0d1117;color:#c9d1d9;border-radius:9px;padding:12px 14px;font-size:12px;
+    font-family:ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:230px;overflow:auto;line-height:1.6}
+  @media (prefers-color-scheme:light){.log{background:#1a1d21;color:#e6e8ec}}
+
+  /* toasts */
+  .toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:50;max-width:360px}
+  .toast{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--muted);
+    border-radius:10px;padding:12px 15px;box-shadow:var(--shadow);animation:slideIn .22s ease;display:flex;gap:10px}
+  .toast.success{border-left-color:var(--ok)} .toast.error{border-left-color:var(--bad)}
+  .toast.info{border-left-color:var(--accent)}
+  .toast .ic{font-size:16px} .toast .msg{font-size:13px;white-space:pre-line}
+  @keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+  /* modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(8,10,14,.55);backdrop-filter:blur(2px);
+    display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .modal-bg.open{display:flex;animation:fade .15s}
+  .modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);
+    max-width:560px;width:100%;max-height:88vh;overflow:auto;animation:pop .18s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+  .modal-hd{padding:20px 22px 16px;display:flex;gap:13px;align-items:center;border-bottom:1px solid var(--line)}
+  .modal-hd .ic{font-size:28px;line-height:1}
+  .modal-hd h3{margin:0;font-size:17px;font-weight:700}
+  .modal-bd{padding:18px 22px}
+  .modal-ft{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+  .sec-t{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;margin:0 0 8px}
+  .mt{margin-top:18px}
+  .res-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .res-row:first-child{border-top:0}
+  .res-row .rn{flex:1;font-weight:550;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .res-row .rc{font-size:12.5px;color:var(--muted);font-weight:600}
+  .res-row .rc.err{color:var(--bad)}
+  .res-row .sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .res-row .sdot.g{background:var(--ok)} .res-row .sdot.r{background:var(--bad)}
+  .fl-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:13px}
+  .fl-item:hover{border-color:var(--accent)} .fl-item .dl{color:var(--accent);font-weight:700}
+  .drive-link{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;background:var(--accent-soft);
+    color:var(--accent);border-radius:9px;font-weight:600}
+  .pause-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;
+    background:var(--warn-soft);border:1px solid var(--warn);border-radius:9px;margin-bottom:8px;font-size:13px}
+  .pause-row button{flex-shrink:0}
+
+  .topbar{display:none}
+  @media(max-width:820px){
+    .sidebar{position:fixed;z-index:40;transform:translateX(-100%);transition:.2s;box-shadow:var(--shadow)}
+    .sidebar.open{transform:none}
+    .content{padding:16px}
+    .topbar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">🛍️</div>
+      <div>Shopee Reports<small>Affiliate Indonesia</small></div>
+    </div>
+    <nav>
+      <div class="nav-item active" data-view="dashboard"><span class="ico">📊</span> Tổng quan</div>
+      <div class="nav-item" data-view="accounts"><span class="ico">👤</span> Tài khoản <span class="count" id="nav-acc">0</span></div>
+      <div class="nav-item" data-view="files"><span class="ico">📁</span> File báo cáo</div>
+      <div class="nav-item" data-view="settings"><span class="ico">⚙️</span> Cài đặt</div>
+    </nav>
+    <div class="sidebar-foot">
+      <div id="side-next">Lịch tự động: <b>tắt</b></div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="topbar"><button class="btn-ghost" id="menu-btn">☰</button><b>Shopee Reports</b></div>
+
+    <!-- DASHBOARD -->
+    <section class="view active" id="view-dashboard">
+      <div class="page-head"><div><h1>Tổng quan</h1><p>Tải báo cáo và theo dõi tài khoản.</p></div></div>
+
+      <div class="tiles">
+        <div class="tile"><div class="k">👤 Tổng tài khoản</div><div class="v" id="t-total">0</div></div>
+        <div class="tile"><div class="k">✅ Còn hạn</div><div class="v" id="t-ok" style="color:var(--ok)">0</div></div>
+        <div class="tile"><div class="k">⚠️ Cần sửa</div><div class="v" id="t-bad" style="color:var(--bad)">0</div></div>
+        <div class="tile"><div class="k">⏰ Lịch kế tiếp</div><div class="v small" id="t-next">Tắt</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <div><h2>Tải báo cáo</h2><div class="sub" style="margin:0">Chọn tài khoản rồi tải — mỗi tài khoản một file Excel.</div></div>
+        </div>
+        <div class="field" style="margin-bottom:16px">
+          <label class="fl" style="display:flex;justify-content:space-between;align-items:center">
+            <span>Tài khoản <span class="muted" id="dl-count"></span></span>
+            <label class="check" style="font-weight:500;font-size:12.5px"><input type="checkbox" id="dl-all"> Chọn tất cả</label>
+          </label>
+          <div id="dl-accounts" class="picker"></div>
+        </div>
+        <div class="row" style="align-items:flex-end">
+          <div class="field" style="margin:0;max-width:230px">
+            <label class="fl">Khoảng thời gian</label>
+            <select id="range">
+              <option value="1">Hôm nay</option>
+              <option value="2">2 ngày gần nhất</option>
+              <option value="7" selected>7 ngày gần nhất</option>
+              <option value="30">30 ngày gần nhất</option>
+              <option value="custom">Tuỳ chọn…</option>
+            </select>
+          </div>
+          <div class="field hide" id="f-start" style="margin:0;max-width:180px"><label class="fl">Từ ngày</label><input type="date" id="start"></div>
+          <div class="field hide" id="f-end" style="margin:0;max-width:180px"><label class="fl">Đến ngày</label><input type="date" id="end"></div>
+          <button class="btn-primary btn-lg" id="btn-run">▶ Tải báo cáo</button>
+          <button class="btn-lg hide" id="btn-stop" style="color:var(--bad);border-color:var(--bad);flex:0 0 auto">■ Dừng</button>
+        </div>
+        <div id="run-box" class="hide" style="margin-top:16px">
+          <div id="run-pauses"></div>
+          <div class="log" id="run-log"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h2>File gần đây</h2><span class="btn-ghost btn-sm" data-goto="files">Xem tất cả →</span></div>
+        <div id="recent-files"></div>
+      </div>
+    </section>
+
+    <!-- ACCOUNTS -->
+    <section class="view" id="view-accounts">
+      <div class="page-head">
+        <div><h1>Tài khoản</h1><p>Mỗi tài khoản là một session Shopee đã đăng nhập.</p></div>
+        <button class="btn-primary" id="btn-add-toggle">+ Thêm tài khoản</button>
+      </div>
+
+      <div class="card hide" id="add-card">
+        <div class="tabs">
+          <div class="tab on" data-pane="p-profile">Từ Chrome trên máy</div>
+          <div class="tab" data-pane="p-login">Đăng nhập thủ công</div>
+          <div class="tab" data-pane="p-paste">Dán cookie</div>
+        </div>
+        <div class="pane on" id="p-profile">
+          <div class="row">
+            <div class="field"><label class="fl">Chrome profile</label><select id="prof-select"></select></div>
+            <div class="field"><label class="fl">Tên tài khoản</label><input id="prof-account" placeholder="VD: Acc 1 - Indo"></div>
+          </div>
+          <button class="btn-primary" id="btn-profile">Lấy session từ profile</button>
+          <p class="hint">Tool copy profile ra bản tạm — profile gốc không bị đụng, bạn vẫn dùng Chrome bình thường.</p>
+        </div>
+        <div class="pane" id="p-login">
+          <div class="field" style="max-width:340px"><label class="fl">Tên tài khoản</label><input id="login-account" placeholder="VD: Acc 5 - Indo"></div>
+          <button class="btn-primary" id="btn-login">Mở Chrome để đăng nhập</button>
+          <p class="hint">Cửa sổ Chrome sạch bật lên; đăng nhập xong tool tự lưu (chờ tối đa 5 phút).</p>
+        </div>
+        <div class="pane" id="p-paste">
+          <div class="field" style="max-width:340px"><label class="fl">Tên tài khoản</label><input id="paste-account" placeholder="VD: Acc 6 - Indo"></div>
+          <div class="field"><label class="fl">Nội dung session</label>
+            <textarea id="paste-raw" placeholder="Dán 1 trong các định dạng:
+• Cookie-Editor / EditThisCookie:  [{&quot;name&quot;:&quot;SPC_EC&quot;,&quot;value&quot;:&quot;...&quot;}, ...]
+• Playwright storage_state:        {&quot;cookies&quot;:[...]}
+• Cookie header:                   SPC_EC=abc; SPC_ST=def
+• Netscape cookies.txt"></textarea></div>
+          <button class="btn-primary" id="btn-paste">Import session</button>
+          <p class="hint">Dùng khi tài khoản ở máy khác: cài Cookie-Editor trên máy đó, vào affiliate.shopee.co.id → Export → dán vào đây.</p>
+        </div>
+      </div>
+
+      <div class="card" style="padding:8px 8px 4px">
+        <table>
+          <thead><tr><th style="padding-left:14px">Tài khoản</th><th>Nguồn</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr></thead>
+          <tbody id="sessions"></tbody>
+        </table>
+        <div id="no-sessions" class="empty hide"><div class="big">👋</div>Chưa có tài khoản nào.<br>Bấm "+ Thêm tài khoản" để bắt đầu.</div>
+      </div>
+    </section>
+
+    <!-- FILES -->
+    <section class="view" id="view-files">
+      <div class="page-head"><div><h1>File báo cáo</h1><p>Tải về hoặc xoá các file đã tạo.</p></div>
+        <button class="btn-danger" id="btn-del-files" disabled>Xoá mục đã chọn</button></div>
+      <div class="card" style="padding:8px 8px 4px">
+        <table>
+          <thead><tr>
+            <th style="width:20px;padding-left:14px"><input type="checkbox" id="check-all" style="width:auto"></th>
+            <th>File</th><th>Kích thước</th><th>Thời điểm</th><th></th>
+          </tr></thead>
+          <tbody id="files"></tbody>
+        </table>
+        <div id="no-files" class="empty hide"><div class="big">📭</div>Chưa có file nào.</div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="page-head"><div><h1>Cài đặt</h1><p>Cấu hình một lần, dùng mãi.</p></div></div>
+      <div class="tabs" style="max-width:520px">
+        <div class="tab on" data-pane="s-run">Tốc độ</div>
+        <div class="tab" data-pane="s-tg">Telegram</div>
+        <div class="tab" data-pane="s-drive">Google Drive</div>
+        <div class="tab" data-pane="s-sched">Lịch tự động</div>
+      </div>
+
+      <div class="pane on" id="s-run">
+        <div class="card">
+          <h2>Tốc độ chạy</h2>
+          <p class="sub">Mặc định an toàn nhất. Tăng lên là đánh đổi rủi ro bị Shopee khoá.</p>
+          <div class="row">
+            <div class="field"><label class="fl">Số luồng cùng lúc</label><input type="number" id="set-concurrency" min="1" step="1"></div>
+            <div class="field"><label class="fl">Nghỉ tối thiểu (giây)</label><input type="number" id="set-gapmin" min="0" step="1"></div>
+            <div class="field"><label class="fl">Nghỉ tối đa (giây)</label><input type="number" id="set-gapmax" min="0" step="1"></div>
+          </div>
+          <button class="btn-primary" id="btn-save-run">Lưu</button>
+          <p class="hint">⚠️ Nhiều luồng = nhiều cửa sổ Chrome cùng lúc từ một IP; nghỉ ngắn càng giống bot. Khuyến nghị: 1 luồng, nghỉ 25–75s.</p>
+        </div>
+      </div>
+
+      <div class="pane" id="s-tg">
+        <div class="card">
+          <h2>Thông báo Telegram</h2>
+          <p class="sub">Báo khi có lỗi và khi upload xong (kèm link Drive).</p>
+          <div class="switch-row"><span><b>Bật thông báo Telegram</b></span>
+            <label class="switch"><input type="checkbox" id="tg-enabled"><span class="sl"></span></label></div>
+          <hr class="hr">
+          <div class="row">
+            <div class="field"><label class="fl">Bot token</label><input id="tg-token" placeholder="123456:ABC-DEF..."></div>
+            <div class="field"><label class="fl">Chat ID</label><input id="tg-chat" placeholder="123456789 hoặc -100..."></div>
+          </div>
+          <div class="row" style="max-width:460px">
+            <label class="check"><input type="checkbox" id="tg-err"> Báo khi có lỗi</label>
+            <label class="check"><input type="checkbox" id="tg-up"> Báo khi upload xong</label>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:16px">
+            <button id="tg-test">🔔 Gửi tin test</button>
+            <button class="btn-primary" id="tg-save">Lưu</button>
+          </div>
+          <p class="hint">Tạo bot với @BotFather để lấy token. Chat ID: nhắn cho bot rồi mở <code>api.telegram.org/bot&lt;token&gt;/getUpdates</code>.</p>
+        </div>
+      </div>
+
+      <div class="pane" id="s-drive">
+        <div class="card">
+          <h2>Google Drive</h2>
+          <p class="sub">Sau khi tải, upload vào Drive — mỗi đợt một thư mục đặt tên theo thời gian.</p>
+          <div id="drive-status" class="badge neutral" style="margin-bottom:14px"></div>
+          <div class="switch-row"><span><b>Tự động upload sau khi tải</b></span>
+            <label class="switch"><input type="checkbox" id="drive-enabled"><span class="sl"></span></label></div>
+          <hr class="hr">
+          <div style="display:flex;gap:8px">
+            <button id="drive-connect">🔗 Kết nối Drive</button>
+            <button class="btn-primary" id="drive-save">Lưu</button>
+          </div>
+          <p class="hint">Cần <code>drive_credentials.json</code> (OAuth Desktop client, bật Drive API) trong thư mục app. Bấm "Kết nối Drive" để đăng nhập lần đầu.</p>
+        </div>
+      </div>
+
+      <div class="pane" id="s-sched">
+        <div class="card">
+          <h2>Lịch tự động</h2>
+          <p class="sub">Tự chạy mỗi ngày vào giờ đặt trước (khi app đang mở).</p>
+          <div class="switch-row"><span><b>Bật chạy tự động hằng ngày</b></span>
+            <label class="switch"><input type="checkbox" id="sc-enabled"><span class="sl"></span></label></div>
+          <hr class="hr">
+          <div class="row">
+            <div class="field"><label class="fl">Giờ chạy</label><input type="time" id="sc-time"></div>
+            <div class="field"><label class="fl">Lấy báo cáo N ngày gần nhất</label><input type="number" id="sc-days" min="1" step="1"></div>
+          </div>
+          <button class="btn-primary" id="sc-save">Lưu lịch</button>
+          <p class="hint" id="sc-next"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toasts" id="toasts"></div>
+<div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const api = (url, body) => fetch(url, {
+  method: body !== undefined ? 'POST' : 'GET',
+  headers: {'Content-Type':'application/json'},
+  body: body !== undefined ? JSON.stringify(body) : undefined
+}).then(async r => { const j = await r.json(); if(!r.ok) throw new Error(j.error||'lỗi'); return j; });
+
+function toast(msg, type='info'){
+  const ic = {success:'✅',error:'⚠️',info:'ℹ️'}[type];
+  const el = document.createElement('div');
+  el.className = 'toast '+type;
+  el.innerHTML = `<span class="ic">${ic}</span><span class="msg"></span>`;
+  el.querySelector('.msg').textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(()=>{el.style.opacity=0;el.style.transition='.3s';setTimeout(()=>el.remove(),300)}, 4200);
+}
+function busy(btn,on,label){btn.disabled=on;if(on){btn.dataset.old=btn.innerHTML;if(label)btn.innerHTML=label}else if(btn.dataset.old)btn.innerHTML=btn.dataset.old}
+async function follow(jobId, logEl, onTick){
+  if(logEl){logEl.parentElement.classList.remove('hide');logEl.textContent=''}
+  for(;;){
+    const j = await api('/api/jobs/'+jobId);
+    if(logEl){logEl.textContent=j.log.join('\n');logEl.scrollTop=logEl.scrollHeight}
+    if(onTick) onTick(j);
+    if(j.status==='done') return j.result;
+    if(j.status==='error') throw new Error(j.message);
+    await new Promise(r=>setTimeout(r,700));
+  }
+}
+function renderPauses(jobId, pauses){
+  const box=$('#run-pauses'); if(!box) return;
+  if(!pauses||!pauses.length){box.innerHTML='';return}
+  box.innerHTML=pauses.map(p=>`
+    <div class="pause-row">
+      <span>⚠️ <b>${p.account}</b> đang chờ bạn giải captcha trong cửa sổ Chrome của nó. Giải xong bấm "Tiếp tục".</span>
+      <button class="btn-primary btn-sm" data-resume="${p.id}">Tiếp tục</button>
+    </div>`).join('');
+  box.querySelectorAll('[data-resume]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;b.textContent='…';
+    try{await api('/api/jobs/'+jobId+'/resume/'+b.dataset.resume,{});toast('Đang tiếp tục tài khoản.','info')}
+    catch(e){toast(e.message,'error');b.disabled=false;b.textContent='Tiếp tục'}
+  });
+}
+
+/* nav + hash routing — each screen has its own path (#accounts, #settings/telegram, ...) so a
+   page refresh restores the current view instead of dropping back to the dashboard. */
+const SUB={'s-run':'run','s-tg':'telegram','s-drive':'drive','s-sched':'schedule'};
+const SUB_REV=Object.fromEntries(Object.entries(SUB).map(([k,v])=>[v,k]));
+let currentSub='s-run';
+
+function setSub(pane){
+  currentSub=pane;
+  const st=$('#view-settings');
+  st.querySelector('.tabs').querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.pane===pane));
+  st.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===pane));
+}
+function go(view, sub){
+  if(!document.getElementById('view-'+view)) view='dashboard';
+  $$('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===view));
+  $$('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));
+  $('#sidebar').classList.remove('open');
+  if(view==='settings') setSub(SUB_REV[sub]||currentSub);
+  const h = view==='settings' ? 'settings/'+(SUB[currentSub]||'run') : view;
+  if(location.hash.slice(1)!==h) location.hash=h;
+}
+function applyHash(){const p=(location.hash.slice(1)||'dashboard').split('/');go(p[0],p[1])}
+window.addEventListener('hashchange', applyHash);
+
+$$('.nav-item').forEach(n=>n.onclick=()=>go(n.dataset.view));
+$$('[data-goto]').forEach(b=>b.onclick=()=>go(b.dataset.goto));
+$('#menu-btn').onclick=()=>$('#sidebar').classList.toggle('open');
+
+/* settings sub-tabs -> update hash */
+$('#view-settings .tabs').querySelectorAll('.tab').forEach(t=>t.onclick=()=>go('settings',SUB[t.dataset.pane]));
+
+/* add-account tabs (local only, no routing) */
+const addGrp=$('#add-card .tabs');
+addGrp.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  addGrp.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+  $('#add-card').querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===t.dataset.pane));
+});
+
+$('#range').onchange=e=>{const c=e.target.value==='custom';$('#f-start').classList.toggle('hide',!c);$('#f-end').classList.toggle('hide',!c)};
+$('#btn-add-toggle').onclick=()=>$('#add-card').classList.toggle('hide');
+
+/* ---- render ---- */
+let cfgLoaded=false;
+async function refresh(){
+  const s = await api('/api/state');
+  const S = s.sessions;
+  const ok = S.filter(x=>x.valid).length;
+
+  // tiles + nav
+  $('#nav-acc').textContent = S.length;
+  $('#t-total').textContent = S.length;
+  $('#t-ok').textContent = ok;
+  $('#t-bad').textContent = S.length-ok;
+  $('#t-next').textContent = s.next_run || 'Tắt';
+  $('#side-next').innerHTML = s.next_run ? ('Lịch kế tiếp:<br><b>'+s.next_run+'</b>') : 'Lịch tự động: <b>tắt</b>';
+
+  // sessions table
+  const tb=$('#sessions');tb.innerHTML='';
+  $('#no-sessions').classList.toggle('hide',S.length>0);
+  for(const x of S){
+    const left = x.days_left==null?'':`<span class="muted"> · còn ${x.days_left}d</span>`;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td style="padding-left:14px"><div class="acc-name">${x.account}</div><div class="acc-meta">${x.auth_cookies} token</div></td>
+      <td><span class="chip">${x.source}</span></td>
+      <td>${x.valid?x.expires_at:'<span class="muted">—</span>'}${x.valid?left:''}</td>
+      <td>${x.valid?'<span class="badge ok"><span class="dot"></span>Còn hạn</span>':'<span class="badge bad"><span class="dot"></span>Cần sửa</span>'}</td>
+      <td class="actions">
+        ${x.can_open_profile?`<button class="btn-ghost btn-sm" data-openprof="${x.slug}" title="Mở Chrome profile gốc để fix">🔧 Profile</button>`:''}
+        <button class="btn-ghost btn-sm" data-refresh="${x.slug}" title="Đọc lại session">🔄</button>
+        <button class="btn-ghost btn-sm" data-check="${x.slug}" title="Kiểm tra">✓</button>
+        <button class="btn-ghost btn-sm" data-rename="${x.slug}" title="Sửa tên">✎</button>
+        <button class="btn-ghost btn-sm" data-del="${x.slug}" title="Xoá" style="color:var(--bad)">🗑</button>
+      </td>`;
+    tr.querySelector('[data-rename]').dataset.account=x.account;
+    tb.appendChild(tr);
+  }
+  wireSessionRows();
+
+  // profiles dropdown
+  const sel=$('#prof-select');sel.innerHTML='';
+  for(const p of s.profiles){const o=document.createElement('option');o.value=p.dir;o.textContent=`${p.name}${p.email?' — '+p.email:''} [${p.dir}]`;sel.appendChild(o)}
+
+  // download account picker
+  renderPicker(S);
+
+  // files
+  renderFiles(s.files);
+
+  // settings (once)
+  const c=s.settings;
+  if(!cfgLoaded){
+    $('#set-concurrency').value=c.concurrency;$('#set-concurrency').max=s.max_concurrency;
+    $('#set-gapmin').value=c.gap_min;$('#set-gapmax').value=c.gap_max;
+    $('#tg-enabled').checked=c.telegram_enabled;$('#tg-token').value=c.telegram_token;$('#tg-chat').value=c.telegram_chat_id;
+    $('#tg-err').checked=c.notify_on_error;$('#tg-up').checked=c.notify_on_upload;
+    $('#drive-enabled').checked=c.drive_enabled;
+    $('#sc-enabled').checked=c.schedule_enabled;$('#sc-time').value=c.schedule_time;$('#sc-days').value=c.schedule_days;
+    cfgLoaded=true;
+  }
+  const d=s.drive;
+  const ds=$('#drive-status');
+  if(!d.configured){ds.className='badge bad';ds.innerHTML='<span class="dot"></span>Chưa có drive_credentials.json'}
+  else if(d.connected){ds.className='badge ok';ds.innerHTML='<span class="dot"></span>Đã kết nối Google Drive'}
+  else{ds.className='badge neutral';ds.innerHTML='Có credentials — bấm "Kết nối Drive"'}
+  $('#sc-next').textContent = s.next_run?('Lần chạy kế tiếp: '+s.next_run):'Lịch đang tắt.';
+}
+
+/* account picker for downloads */
+let dlSelected=null, dlKnown=new Set();
+function renderPicker(S){
+  const all=S.map(x=>x.slug);
+  if(dlSelected===null) dlSelected=new Set(all);
+  else{
+    all.forEach(sl=>{ if(!dlKnown.has(sl)) dlSelected.add(sl); });         // new accounts default on
+    dlSelected=new Set([...dlSelected].filter(sl=>all.includes(sl)));       // drop removed
+  }
+  dlKnown=new Set(all);
+  const box=$('#dl-accounts');
+  if(!S.length){box.innerHTML='<div class="empty2">Chưa có tài khoản. Thêm ở mục Tài khoản.</div>';syncPicker();return}
+  box.innerHTML=S.map(x=>`
+    <label class="prow">
+      <input type="checkbox" class="dl-acc" value="${x.slug}" ${dlSelected.has(x.slug)?'checked':''}>
+      <span class="pname">${x.account}</span>
+      ${x.valid?'<span class="badge ok"><span class="dot"></span>Còn hạn</span>':'<span class="badge bad"><span class="dot"></span>Cần sửa</span>'}
+    </label>`).join('');
+  box.querySelectorAll('.dl-acc').forEach(c=>c.onchange=()=>{
+    c.checked?dlSelected.add(c.value):dlSelected.delete(c.value);syncPicker();
+  });
+  syncPicker();
+}
+function syncPicker(){
+  const boxes=$$('.dl-acc');
+  const n=dlSelected?dlSelected.size:0;
+  $('#dl-count').textContent = boxes.length?`(${n}/${boxes.length})`:'';
+  const all=$('#dl-all'); if(all){all.checked=boxes.length>0&&n===boxes.length;all.indeterminate=n>0&&n<boxes.length}
+  $('#btn-run').disabled = n===0;
+}
+$('#dl-all').onchange=e=>{
+  $$('.dl-acc').forEach(c=>{c.checked=e.target.checked;c.checked?dlSelected.add(c.value):dlSelected.delete(c.value)});
+  syncPicker();
+};
+
+function fileRows(files, withCheck){
+  return files.map(f=>`
+    <tr>
+      ${withCheck?`<td style="padding-left:14px"><input type="checkbox" class="file-check" style="width:auto" value="${f.rel}"></td>`:''}
+      <td>📄 ${f.name}</td><td class="muted">${f.size}</td><td class="muted">${f.at}</td>
+      <td class="actions">
+        <a href="/download/${encodeURI(f.rel)}"><button class="btn-ghost btn-sm">⬇ Tải</button></a>
+        ${withCheck?`<button class="btn-ghost btn-sm" data-delfile="${f.rel}" style="color:var(--bad)">🗑</button>`:''}
+      </td>
+    </tr>`).join('');
+}
+function renderFiles(files){
+  $('#recent-files').innerHTML = files.length
+    ? `<table><tbody>${fileRows(files.slice(0,5),false)}</tbody></table>`
+    : '<div class="empty"><div class="big">📭</div>Chưa có file nào. Tải báo cáo ở trên.</div>';
+  const fb=$('#files');fb.innerHTML=fileRows(files,true);
+  $('#no-files').classList.toggle('hide',files.length>0);
+  $('#check-all').checked=false;syncFileBtn();
+  fb.querySelectorAll('.file-check').forEach(c=>c.onchange=syncFileBtn);
+  fb.querySelectorAll('[data-delfile]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Xoá file này?'))return;
+    try{await api('/api/files/delete',{rels:[b.dataset.delfile]});toast('Đã xoá file.','success');refresh()}catch(e){toast(e.message,'error')}
+  });
+}
+const selFiles=()=>$$('.file-check:checked').map(c=>c.value);
+function syncFileBtn(){const n=selFiles().length;const b=$('#btn-del-files');b.disabled=n===0;b.textContent=n?`Xoá ${n} mục đã chọn`:'Xoá mục đã chọn'}
+$('#check-all').onchange=e=>{$$('.file-check').forEach(c=>c.checked=e.target.checked);syncFileBtn()};
+$('#btn-del-files').onclick=async()=>{const rels=selFiles();if(!rels.length)return;if(!confirm(`Xoá ${rels.length} file?`))return;
+  try{await api('/api/files/delete',{rels});toast('Đã xoá.','success');refresh()}catch(e){toast(e.message,'error')}};
+
+function wireSessionRows(){
+  const tb=$('#sessions');
+  tb.querySelectorAll('[data-openprof]').forEach(b=>b.onclick=async()=>{
+    try{await api(`/api/sessions/${b.dataset.openprof}/open-profile`,{});
+      toast('Đã mở Chrome profile gốc. Đăng nhập/giải captcha xong, bấm 🔄 để Refresh.','info')}catch(e){toast(e.message,'error')}
+  });
+  tb.querySelectorAll('[data-refresh]').forEach(b=>b.onclick=async()=>{
+    busy(b,true,'…');try{const r=await api(`/api/sessions/${b.dataset.refresh}/refresh`,{});await follow(r.job,null);toast('Đã làm mới session.','success')}
+    catch(e){toast(e.message,'error')}busy(b,false);refresh()});
+  tb.querySelectorAll('[data-check]').forEach(b=>b.onclick=async()=>{
+    busy(b,true,'…');try{const r=await follow((await api(`/api/sessions/${b.dataset.check}/check`,{})).job,null);
+      toast(r.alive?r.detail:'Session lỗi: '+r.detail, r.alive?'success':'error')}catch(e){toast(e.message,'error')}busy(b,false);refresh()});
+  tb.querySelectorAll('[data-rename]').forEach(b=>b.onclick=async()=>{
+    const name=prompt('Tên mới:',b.dataset.account);if(name===null)return;if(!name.trim())return toast('Tên không được trống.','error');
+    if(name.trim()===b.dataset.account)return;
+    try{await api(`/api/sessions/${b.dataset.rename}/rename`,{account:name.trim()});toast('Đã đổi tên.','success');refresh()}catch(e){toast(e.message,'error')}});
+  tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Xoá session này?'))return;await api(`/api/sessions/${b.dataset.del}/delete`,{});toast('Đã xoá.','success');refresh()});
+}
+
+/* add session */
+$('#btn-profile').onclick=async e=>{busy(e.target,true,'Đang mở Chrome…');
+  try{const r=await api('/api/sessions/from-profile',{profile:$('#prof-select').value,account:$('#prof-account').value});
+    await follow(r.job,null);$('#prof-account').value='';toast('Đã lưu session.','success')}catch(e){toast(e.message,'error')}busy(e.target,false);refresh()};
+$('#btn-login').onclick=async e=>{busy(e.target,true,'Chờ đăng nhập…');
+  try{const r=await api('/api/sessions/login',{account:$('#login-account').value});await follow(r.job,null);$('#login-account').value='';toast('Đăng nhập thành công.','success')}
+  catch(e){toast(e.message,'error')}busy(e.target,false);refresh()};
+$('#btn-paste').onclick=async e=>{busy(e.target,true);
+  try{await api('/api/sessions/import',{account:$('#paste-account').value,raw:$('#paste-raw').value});
+    $('#paste-account').value='';$('#paste-raw').value='';toast('Import thành công.','success')}catch(e){toast(e.message,'error')}busy(e.target,false);refresh()};
+
+/* result modal */
+function closeModal(){$('#modal-bg').classList.remove('open')}
+$('#modal-bg').onclick=e=>{if(e.target===$('#modal-bg'))closeModal()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+function showResult(res){
+  const ok=Object.entries(res.counts||{}), fail=res.expired||[];
+  const icon=res.stopped?'⏹️':(fail.length?'⚠️':'✅');
+  const title=res.stopped?'Đã dừng tải':(fail.length?'Tải xong (có tài khoản lỗi)':'Tải xong');
+  let rows='';
+  ok.forEach(([acc,n])=>rows+=`<div class="res-row"><span class="sdot g"></span><span class="rn">${acc}</span><span class="rc">${n} dòng</span></div>`);
+  fail.forEach(acc=>rows+=`<div class="res-row"><span class="sdot r"></span><span class="rn">${acc}</span><span class="rc err">lỗi · cần sửa</span></div>`);
+  const files=(res.files||[]).map(f=>`<a class="fl-item" href="/download/${encodeURI(f)}"><span>📄 ${f.split('/').pop()}</span><span class="dl">⬇ Tải</span></a>`).join('');
+  let drive='';
+  if(res.drive&&res.drive.link)drive=`<a class="drive-link" href="${res.drive.link}" target="_blank">🔗 Mở thư mục trên Google Drive</a>`;
+  else if(res.drive&&res.drive.error)drive=`<div class="rc err">Drive: ${res.drive.error}</div>`;
+  $('#modal').innerHTML=`
+    <div class="modal-hd"><span class="ic">${icon}</span><div>
+      <h3>${title}</h3>
+      <div class="muted" style="font-size:12.5px;margin-top:2px">Khoảng ${res.window} · ${ok.length} thành công · ${fail.length} lỗi</div>
+    </div></div>
+    <div class="modal-bd">
+      <div class="sec-t">Kết quả từng tài khoản</div>
+      <div class="res-list">${rows||'<div class="muted">Không có dữ liệu.</div>'}</div>
+      ${files?`<div class="mt"><div class="sec-t">File đã tạo (${res.files.length})</div>${files}</div>`:''}
+      ${drive?`<div class="mt"><div class="sec-t">Google Drive</div>${drive}</div>`:''}
+    </div>
+    <div class="modal-ft">
+      <button class="btn-ghost" onclick="closeModal()">Đóng</button>
+      ${res.files.length?`<button class="btn-primary" onclick="closeModal();go('files')">Xem file báo cáo</button>`:''}
+    </div>`;
+  $('#modal-bg').classList.add('open');
+}
+
+/* run report */
+let dlJob=null;
+$('#btn-run').onclick=async e=>{
+  const slugs=[...(dlSelected||[])];
+  if(!slugs.length){toast('Chọn ít nhất một tài khoản.','error');return}
+  const v=$('#range').value;
+  const body=v==='custom'?{start:$('#start').value,end:$('#end').value,slugs}:{days:+v,slugs};
+  busy(e.target,true,'Đang tải…');
+  $('#btn-stop').classList.remove('hide');$('#btn-stop').disabled=false;
+  try{
+    const r=await api('/api/download',body);dlJob=r.job;
+    const res=await follow(r.job,$('#run-log'),j=>renderPauses(r.job,j.pauses));
+    showResult(res);
+  }catch(e){toast(e.message,'error')}
+  dlJob=null;$('#run-pauses').innerHTML='';$('#btn-stop').classList.add('hide');busy(e.target,false);refresh();
+};
+$('#btn-stop').onclick=async()=>{
+  if(!dlJob)return;
+  $('#btn-stop').disabled=true;
+  try{await api('/api/jobs/'+dlJob+'/cancel',{});toast('Đang dừng — sẽ dừng sau khi xong tài khoản hiện tại.','info')}
+  catch(e){toast(e.message,'error');$('#btn-stop').disabled=false}
+};
+
+/* settings saves */
+$('#btn-save-run').onclick=async e=>{busy(e.target,true);
+  try{await api('/api/settings',{concurrency:+$('#set-concurrency').value,gap_min:+$('#set-gapmin').value,gap_max:+$('#set-gapmax').value});toast('Đã lưu.','success')}
+  catch(e){toast(e.message,'error')}busy(e.target,false)};
+$('#tg-save').onclick=async e=>{busy(e.target,true);
+  try{await api('/api/settings',{telegram_enabled:$('#tg-enabled').checked,telegram_token:$('#tg-token').value.trim(),
+    telegram_chat_id:$('#tg-chat').value.trim(),notify_on_error:$('#tg-err').checked,notify_on_upload:$('#tg-up').checked});toast('Đã lưu Telegram.','success')}
+  catch(e){toast(e.message,'error')}busy(e.target,false)};
+$('#tg-test').onclick=async e=>{busy(e.target,true,'Đang gửi…');
+  try{const r=await api('/api/telegram/test',{telegram_token:$('#tg-token').value.trim(),telegram_chat_id:$('#tg-chat').value.trim()});
+    toast(r.ok?'Đã gửi! Kiểm tra Telegram.':'Thất bại: '+r.detail, r.ok?'success':'error')}catch(e){toast(e.message,'error')}busy(e.target,false)};
+$('#drive-save').onclick=async e=>{busy(e.target,true);
+  try{await api('/api/settings',{drive_enabled:$('#drive-enabled').checked});toast('Đã lưu.','success')}catch(e){toast(e.message,'error')}busy(e.target,false)};
+$('#drive-connect').onclick=async e=>{busy(e.target,true,'Chờ đăng nhập…');
+  try{
+    const r=await api('/api/drive/connect',{});
+    if(r.auth_url){
+      window.open(r.auth_url,'_blank');
+      toast('Đã mở tab đăng nhập Google. Cho phép quyền rồi quay lại — trạng thái tự cập nhật.','info');
+      for(let i=0;i<90;i++){await new Promise(x=>setTimeout(x,2000));
+        const s=await api('/api/state'); if(s.drive.connected){toast('Đã kết nối Google Drive.','success');break}}
+    }else if(r.job){await follow(r.job,null);toast('Đã kết nối Drive.','success')}
+  }catch(e){toast(e.message,'error')}
+  busy(e.target,false);refresh()};
+$('#sc-save').onclick=async e=>{busy(e.target,true);
+  try{await api('/api/settings',{schedule_enabled:$('#sc-enabled').checked,schedule_time:$('#sc-time').value||'07:00',schedule_days:+$('#sc-days').value||1});
+    toast('Đã lưu lịch.','success');refresh()}catch(e){toast(e.message,'error')}busy(e.target,false)};
+
+applyHash();
+refresh();
+</script>
+</body>
+</html>

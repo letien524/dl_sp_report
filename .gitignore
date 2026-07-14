@@ -1,0 +1,10 @@
+sessions/
+output/
+browser_state/
+.venv/
+__pycache__/
+*.pyc
+scratchpad/
+settings.json
+drive_credentials.json
+drive_token.json
